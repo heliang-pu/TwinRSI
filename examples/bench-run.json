@@ -1,0 +1,16 @@
+{
+  "station": "../runs/piper",
+  "geometry": "../runs/perception/geometry",
+  "masks": "../runs/perception/masks",
+  "recipe": "coffee-cad.json",
+  "traces": "../runs/response",
+  "model":"qwen2.5vl:3b",
+  "camera_review":"../runs/fused/run02",
+  "archive":{
+    "asset":"../runs/vessel_cad",
+    "package":"../runs/package_cad",
+    "lab":"../runs/lab_cad",
+    "agent":"../runs/qwen01",
+    "physics":"../runs/qwen_isaac"
+  }
+}

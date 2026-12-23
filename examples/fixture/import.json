@@ -1,0 +1,11 @@
+{
+  "inputs": {
+    "references/check.png": "8cd0abb2fe5777c7481738ebefaea24c0774faf493620236d90b9bc2f43b78a4",
+    "references/fit.png": "670182771f4cbe3fecc9be81aab1e65c762e2984a33fd1ced79c36c1cff5d8a3",
+    "references/job.json": "ba3cc15e5f207a9d8fdfdc259147f977833b4c539b442a23b488a0be4c3b91f8",
+    "references/project.json": "91d5d0248f29ec2dd87753f9cd4f9082189308f7661fbe00a7dfff01227b1855",
+    "references/render.json": "8d5cb4334719aa553d63245671bdba267a85fb3063825031c8a6d4b15f70e4e8"
+  },
+  "reference_kind": "synthetic",
+  "simulation_only": true
+}

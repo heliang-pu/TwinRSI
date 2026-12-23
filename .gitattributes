@@ -1,0 +1,4 @@
+examples/** -text
+*.py text eol=lf
+twin text eol=lf
+isaac-gq text eol=lf

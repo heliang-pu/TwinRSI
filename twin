@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+root="$(cd "$(dirname "$0")" && pwd)"
+export PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}"
+python="$root/.venv/bin/python"
+if [[ "${1:-}" == contour || ( "${1:-}" == archive && " $* " == *" --masks "* ) ]]; then
+    if [[ -f "$root/.venv/registration-python" ]]; then
+        read -r python < "$root/.venv/registration-python"
+    fi
+    python="${TWINRSI_REG_PYTHON:-$python}"
+fi
+exec "$python" -m twinrsi "$@"

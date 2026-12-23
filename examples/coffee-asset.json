@@ -1,0 +1,9 @@
+{
+  "source_views": ["cam_high.png", "cam_low.png"],
+  "support": {"cam_low.png":[1]},
+  "vessel": {"cam_high.png":[7], "cam_low.png":[6,10]},
+  "max_center_disagreement_mm": 10,
+  "max_radius_disagreement_mm": 6,
+  "anchor":{"reuse_visuals":true,"guard":"/World/Coffee/Machine/Collision/SplashGuard","support_frame":"/World/Coffee/Machine/Frames/CupSeat","tray":"/World/Coffee/Machine/Collision/Tray","replace":"/World/Observed/PaperStudy/Cup_0","max_p95_px":8},
+  "assumptions": {"wall_mm":2.5, "base_mm":3.0, "support_thickness_mm":12, "mass_kg":0.08, "dynamic_friction":0.32, "static_friction":0.42, "restitution":0.15}
+}

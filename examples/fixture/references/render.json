@@ -1,0 +1,11 @@
+{
+  "engine": "Isaac Sim 5.1",
+  "renderer": "PathTracing",
+  "job_sha256": "ba3cc15e5f207a9d8fdfdc259147f977833b4c539b442a23b488a0be4c3b91f8",
+  "iso": 100.0,
+  "spp": 24,
+  "images": {
+    "base/inspection/00.png": "670182771f4cbe3fecc9be81aab1e65c762e2984a33fd1ced79c36c1cff5d8a3",
+    "check/inspection/00.png": "8cd0abb2fe5777c7481738ebefaea24c0774faf493620236d90b9bc2f43b78a4"
+  }
+}

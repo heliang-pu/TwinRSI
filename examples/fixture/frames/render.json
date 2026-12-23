@@ -1,0 +1,19 @@
+{
+  "engine": "Isaac Sim 5.1",
+  "renderer": "PathTracing",
+  "job_sha256": "7e4e993595a2aabd50b6bba8861285e8c7c641c477335107c4d7fd932b7a044d",
+  "iso": 100.0,
+  "spp": 24,
+  "images": {
+    "base/inspection/00.png": "d6c74ef6fdd5ab3f98fe0be1f3357b2762ce805e39a309ba0d3cca58c87ad52f",
+    "base/inspection/01.png": "89344bd701bc7ce50fddd3856738ea81c05cc6f82e7347895adbd729a1ea7f95",
+    "base/inspection/02.png": "26ffb24e9cca0312c8e90af4398975c5d48d04138b17b6ce6fa5a38ba9bdf9f6",
+    "base/inspection/03.png": "6b0d90946309399e6ad136e222199cb693689e62a875e502ee54f8a51a6a23fe",
+    "base/inspection/04.png": "0c89ba351a7d611d121821df34db0fc9508feae333dcd2dd62849f12214a6a8e",
+    "soft/inspection/00.png": "4d09fa26c4ad3b32649d7d622abbe101befde5248f64f32f09ce7dad0f6b5ac1",
+    "soft/inspection/01.png": "385d0a7e4f48ae8d5a8e990b314dff96248a7a1d823aa756e9204903ba82624e",
+    "soft/inspection/02.png": "272cb54cc6054fe1f010d72417b756168ce4e0d1a58796283c260baef5c297b8",
+    "soft/inspection/03.png": "8a69cfb86fa7acee28368a416073392a58165dda1f692a3784e38e315e5792cd",
+    "soft/inspection/04.png": "eb91da0f76a5a29326a484163106a70ad22aca57e65455414fb0beea8e2049de"
+  }
+}

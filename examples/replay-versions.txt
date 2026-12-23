@@ -1,0 +1,4 @@
+numpy==1.26.4
+usd-core==26.8
+pillow==13.0.0
+trimesh==5.2.5
