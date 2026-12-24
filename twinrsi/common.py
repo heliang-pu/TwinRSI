@@ -34,3 +34,15 @@ def verify(root, records):
             p.is_relative_to(root.resolve()) and p.is_file() and sha(p) == value,
             f"Missing or changed input: {rel}",
         )
+
+
+def close(a, b, tol=1e-6):
+    """Same structure, same words, numbers within ``tol``. Results of BLAS differ in the last digits between thread
+    counts and machines; comparing hashes of recomputed numbers made honest recomputations fail."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(close(a[k], b[k], tol) for k in a)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(close(x, y, tol) for x, y in zip(a, b))
+    if type(a) in (int, float) and type(b) in (int, float):
+        return abs(a - b) <= tol
+    return type(a) is type(b) and a == b

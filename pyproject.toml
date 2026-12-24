@@ -4,14 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "twinrsi"
-version = "0.3.0"
-description = "Portable USD workcells, Isaac renders, and held-out twin refinement"
+version = "0.4.0"
+description = "A robot station's twin, calibrated from its own logs and pictures, in which programs improve themselves"
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26","trimesh>=4","usd-core>=25.5","pillow>=11"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
 registration = ["opencv-python-headless>=4.9,<4.12", "open3d==0.19.0", "scipy>=1.11"]
+loop = ["mujoco>=3.8", "scipy>=1.11", "opencv-python-headless>=4.9", "pyarrow>=15"]
 
 [project.scripts]
 twinrsi = "twinrsi.__main__:main"

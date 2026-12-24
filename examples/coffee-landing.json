@@ -1,0 +1,13 @@
+{
+  "program": "../../tablet_tap",
+  "scene": "../runs/piper/bundle/scene.usda",
+  "runs": [
+    "runs/coffee/20261221_214127",
+    "runs/coffee/20261221_215559",
+    "runs/coffee/20261221_222434",
+    "runs/coffee/20261221_222825"
+  ],
+  "excluded": {
+    "20261221_222411": "the real fingers closed to 52 mm without touching the cup; the twin touches it. Not explained, so not used"
+  }
+}

@@ -19,7 +19,9 @@ def page(out, root, frames, result):
     model = r["response"]["test"]
     view = r["appearance"]
     lab = r["stability"]
-    policy = "保留原策略" if r["policy_selected"] == "baseline.py" else "采用候选策略"
+    trust = r["strategy"]["replay_trust"]
+    policy = {"accepted": "候选策略通过仿真复核", "rejected": "候选未通过，保留原策略",
+              "inconclusive": "回放不可信，本次不能判断策略"}[r["strategy"]["verdict"]]  # fmt: skip
     scene = "保留原场景" if r["station_selected"] == "existing" else "采用候选场景"
     body = [
         f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
@@ -31,7 +33,7 @@ small{{letter-spacing:2px;color:#67dac9}}section{{padding:22px;background:#16263
 strong{{color:#ffcd83}}p{{color:#b4cad6}}.grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}}
 img{{display:block;width:100%;border-radius:5px}}figure{{margin:0}}figcaption{{margin:9px 0}}table{{width:100%;text-align:left;border-collapse:collapse}}
 td,th{{padding:7px;border-bottom:1px solid #43566d}}@media(max-width:680px){{.grid{{display:block}}section{{padding:14px}}}}
-</style><main><small>TWINRSI / 0.3　·　OFFLINE REVIEW</small>
+</style><main><small>TWINRSI / 0.4　·　OFFLINE REVIEW</small>
 <h1>{scene}　·　{policy}</h1>
 <p>仅供仿真复核。{'复算已有 Isaac 记录' if r['mode']=='archive' else '新一轮 Isaac 实验'}。图像分数只比较项目指定区域，MAE 按 0–255 通道值计算，越低越好。</p>"""
     ]
@@ -56,7 +58,9 @@ td,th{{padding:7px;border-bottom:1px solid #43566d}}@media(max-width:680px){{.gr
 <p>以下为独立仿真试件。{contact['total']} 条记录中，{contact['fit_trials']} 条拟合，{contact['check_trials']} 条复核，{len(contact['refused'])} 条无法估计。质量 {physical['mass_kg']*1000:.2f} g，动摩擦系数 {physical['mu_dynamic']:.4f}，恢复系数 {physical['restitution']:.4f}。这些数值不代表真杯。</p></section>
 <section><h2>关节辨识与策略验证</h2>
 <p>策略生成器　{escape(r["generator"])}</p>
-<p>{model['candidate']['frames']} 帧历史观测的关节预测 P95 从 {model['baseline']['p95_deg']:.3f}° 降到 {model['candidate']['p95_deg']:.3f}°。下表单独比较 Isaac 驱动的跟踪误差。</p>
+<p>{model['candidate']['frames']} 帧历史观测的关节预测 P95 从 {model['baseline']['p95_deg']:.3f}° 降到 {model['candidate']['p95_deg']:.3f}°。</p>
+<p><strong>先看回放可不可信</strong>：原策略在 {escape(r["strategy"]["replay"])} 里重放，和真机编码器相差 P95 {trust['replay']['p95_deg']:.3f}°；直接假设“手臂等于指令”相差 {trust['command']['p95_deg']:.3f}°。{'每段日志都比后者准，可以用来比较策略。' if trust['trusted'] else '没有做到每段都比后者准，不能用来比较策略。'}</p>
+<p>下表是同一回放里两版策略相对参考轨迹的跟踪误差。</p>
 <table><tr><th>轨迹</th><th>原版 P95</th><th>候选 P95</th></tr>""")
     for name, a in s["baseline"]["cases"].items():
         body.append(

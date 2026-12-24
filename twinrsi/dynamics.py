@@ -5,7 +5,7 @@ import numpy as np
 from .common import load, dump, sha, verify, require
 
 
-def dataset(root):
+def dataset(root, splits=("fit", "validation", "test")):
     cfg = load(root / "manifest.json")
     spec = cfg["settings"]
     require(
@@ -13,7 +13,7 @@ def dataset(root):
         and all(np.isfinite(spec[k]) and spec[k] > 0 for k in ("hz", "interp_hz", "speed_percent")),
         "invalid sampling profile",
     )
-    groups = {k: [] for k in ("fit", "validation", "test")}
+    groups = {k: [] for k in splits}
     seen = set()
     for row in cfg["episodes"]:
         fn = row["file"]
@@ -36,8 +36,9 @@ def dataset(root):
         key = hashlib.sha256(u.tobytes()).hexdigest()
         require(key not in seen, "repeated command trace")
         seen.add(key)
+        require(row["split"] in groups, "unexpected split " + str(row["split"]))
         groups[row["split"]].append((fn, t, u, q))
-    require(all(groups.values()), "need disjoint fit, validation and test traces")
+    require(all(groups.values()), "need disjoint " + ", ".join(splits) + " traces")
     return cfg, groups
 
 

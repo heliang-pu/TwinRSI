@@ -1,0 +1,12 @@
+{
+  "rollouts": "../../fmc3-no1-real-stage/RoboSynChallenge/real_rollouts",
+  "settings": {"hz": 10, "interp_hz": 50, "speed_percent": 50},
+  "absent": ["/World/Coffee", "/World/Observed", "/World/robot/right_gripper_base/Stylus"],
+  "sessions": [
+    {"path": "drawer_open_place/phoenix_actfull_drawer_base_e2_r0"},
+    {"path": "drawer_open_place/phoenix_spec_drawer_open_place_s2r_cont8_1103d_e2_r0"},
+    {"path": "handle_basket/phoenix_spec_handle_basket_lb_1112_e2_r0"},
+    {"path": "items_handover/phoenix_spec_items_handover_s2r_1103d_e6_r0"},
+    {"path": "item_assembly/phoenix_spec_item_assembly_hd_1110w_e2_r0"}
+  ]
+}

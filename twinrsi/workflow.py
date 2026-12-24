@@ -4,9 +4,9 @@ import argparse
 import os
 import subprocess
 from pathlib import Path
-from . import agent, asset, cloud, contact, decision, dynamics, physics, station
+from . import agent, asset, cloud, contact, decision, dynamics, physics, servo, station
 from . import providers
-from .common import dump, require, load, sha, verify
+from .common import close, dump, require, load, sha, verify
 
 
 def check_stability(folder, lab):
@@ -80,7 +80,9 @@ def run(spec, out, fresh=False, *, override=None):
     masks = path("masks")
     recipe = path("recipe")
     geometry = path("geometry")
+    opened = [(spec.resolve().parent / batch).resolve() for batch in cfg.get("opened", [])]
     required = [
+        *(batch / "manifest.json" for batch in opened),
         root / "bundle/job.json",
         root / "frames/render.json",
         masks / "vision.json",
@@ -90,8 +92,8 @@ def run(spec, out, fresh=False, *, override=None):
     ]
     if not fresh:
         archive = cfg["archive"]
-        saved, package, lab, codes, phys = [
-            path(k, archive) for k in ["asset", "package", "lab", "agent", "physics"]
+        saved, package, lab, codes, trials, phys = [
+            path(k, archive) for k in ["asset", "package", "lab", "agent", "inputs", "physics"]
         ]
         required.extend(
             [
@@ -102,6 +104,7 @@ def run(spec, out, fresh=False, *, override=None):
                 lab / "motion.npz",
                 lab / "measurements.json",
                 codes / "result.json",
+                trials / "audit.json",
                 phys / "result.json",
             ]
         )
@@ -179,11 +182,14 @@ def run(spec, out, fresh=False, *, override=None):
     identification = dynamics.identify(traces, out / "id")
     record("response", identification)
     require(identification["accepted"], "response fit rejected, no strategy search")
+    record("servo", servo.identify(traces, out / "servo", opened))
+    require(result["servo"]["accepted"], "servo predicts the encoder no better than the command does")
     if fresh:
         agent.evolve(traces, out / "id", codes, rounds=3, provider=provider, model_id=model_id)
     strategy = load(codes / "result.json")
     require(
-        strategy["plant_sha256"] == identification["model_sha256"]
+        (not fresh or strategy["plant_sha256"] == identification["model_sha256"])
+        and strategy["manifest_sha256"] == sha(traces / "manifest.json")
         and strategy["generator"] == generator
         and strategy.get("provider", "ollama" if model_id else "bounded_search")
         == (provider if model_id else "bounded_search"),
@@ -195,16 +201,19 @@ def run(spec, out, fresh=False, *, override=None):
         old, new = [agent.score(p, splits[key], plant, conf) for p in ([], strategy["edits"])]
         require(
             agent.better(old, new) == strategy[key]["improved"]
-            and old == strategy[key]["baseline"]
-            and new == strategy[key]["candidate"],
+            and close(old, strategy[key]["baseline"])
+            and close(new, strategy[key]["candidate"]),
             "response audit disagrees",
         )
-    physics.prepare(traces, codes, out / "test")
+    physics.prepare(traces, codes, out / "test", out / "servo", cfg.get("absent"))
     if fresh:
-        gpu("physics", ["run", root / "bundle", out / "test", phys], phys / "result.json")
+        trials = out / "test"
+        gpu("physics", ["run", root / "bundle", trials, phys], phys / "result.json")
+    else:
+        physics.same_inputs(out / "test", trials)
     record(
         "strategy",
-        decision.decide(root / "bundle", codes, out / "test", phys, out / "decision.json"),
+        decision.decide(root / "bundle", codes, trials, phys, out / "decision.json", traces),
     )
     result["station_selected"] = (
         "candidate"
@@ -234,4 +243,4 @@ if __name__ == "__main__":
         result = run(a.spec, a.out, a.fresh, override=providers.override(a))
     except (ValueError, RuntimeError) as exc:
         p.error(str(exc))
-    print(result["station_selected"], result["policy_selected"])
+    print(result["station_selected"], result["policy_selected"], result["strategy"]["verdict"])

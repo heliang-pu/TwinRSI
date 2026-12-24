@@ -114,6 +114,7 @@ def evolve(root, response, out, rounds=4, ollama=None, *, provider="ollama", mod
     best = evaluate(current)
     feedback = []
     seen = set()
+    log = []
     (out / "baseline.py").write_text(source(current))
     for i in range(rounds):
         # Compare single-expression edits on exactly the same reference episodes.
@@ -121,7 +122,8 @@ def evolve(root, response, out, rounds=4, ollama=None, *, provider="ollama", mod
         if model_id:
             from .coder import propose
 
-            for expr in propose(model_id, i, best, feedback, out, provider=provider):
+            replies = propose(model_id, i, best, feedback, out, provider=provider)
+            for expr in replies:
                 if not isinstance(expr, str) or expr in seen:
                     continue
                 seen.add(expr)
@@ -151,6 +153,10 @@ def evolve(root, response, out, rounds=4, ollama=None, *, provider="ollama", mod
                     proposals.append(dict(program=program, fit=metrics))
         valid = [p for p in proposals if better(best, p["fit"])]
         dump(out / f"round_{i}.json", proposals)
+        log.append(dict(round=i, asked=len(replies) if model_id else len(proposals),
+                        new_and_valid=len(proposals), better=len(valid)))  # fmt: skip
+        if not proposals:
+            print(f"round {i}: {generator} gave nothing new that is valid ({log[-1]['asked']} replies)")
         if not valid:
             if model_id:
                 continue
@@ -178,6 +184,7 @@ def evolve(root, response, out, rounds=4, ollama=None, *, provider="ollama", mod
         generator=generator,
         provider=provider if model_id else "bounded_search",
         model_feedback=feedback,
+        rounds=log,
         engine="identified causal FIR; no contact dynamics",
         plant_sha256=report["model_sha256"],
         manifest_sha256=report["manifest_sha256"],

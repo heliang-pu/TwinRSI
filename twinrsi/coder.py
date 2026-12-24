@@ -51,9 +51,8 @@ def expression(text):
 
 def propose(model, round_id, best, history, out, *, provider="ollama"):
     # Only fit aggregates and evaluated formulas are needed for cloud proposals.
-    prompt = """You write a joint tracking correction for OFFLINE simulation. Return JSON only:
-{"expressions":["0.45*d","0.40*d+0.15*(d-prev)","0.32*d+0.08*tanh(3*d)"]}.
-Propose 6 different complete Python expressions improving the best fit. d is the signed current reference increment in degrees; prev is the preceding increment. The robot lags and often needs positive feed-forward. Try smooth lead around 0.40 to 0.65, braking and reversal damping. The result must be zero at rest. Allowed syntax: d, prev, decimal constants <= 5, + - *, < >, tanh(x), abs(x), clip(x,lo,hi), where(test,a,b). No other variables. No division, attributes, comments, assignment or numpy prefix. Aim to reduce mean and p95 without increasing worst error. Smaller is better. Use feedback below."""
+    prompt = """You write a joint tracking correction for OFFLINE simulation. Return JSON only, one key "expressions" with a list of 6 different complete Python expressions that improve on the best fit so far.
+d is the signed current reference increment in degrees; prev is the preceding increment. The value of the expression, in degrees, is added to the reference that is sent. The arm trails a moving reference, more so the faster it moves. The result must be zero at rest. Allowed syntax: d, prev, decimal constants <= 5, + - *, < >, tanh(x), abs(x), clip(x,lo,hi), where(test,a,b). No other variables. No division, attributes, comments, assignment or numpy prefix. Aim to reduce mean and p95 without increasing the worst error. Smaller is better. Learn from the feedback below: past lists formulas already tried with their scores, do not repeat them."""
     past = history[-10:]
     if provider != "ollama":
         past = [{k: row[k] for k in ("expr", "mean", "p95", "worst")}
@@ -73,7 +72,7 @@ Propose 6 different complete Python expressions improving the best fit. d is the
         return result["expressions"]
     try:
         result = json.loads(text)
-        items = result.get("expressions", []) if isinstance(result, dict) else []
-        return items[:12] if isinstance(items, list) else []
     except ValueError:
-        return []
+        return []  # counted and reported by agent.evolve
+    items = result.get("expressions") if isinstance(result, dict) else None
+    return items[:12] if isinstance(items, list) else []

@@ -1,0 +1,18 @@
+{
+  "arm": "../../tablet_tap/assets/CobotMagicArm/CobotMagicNoGripper.urdf",
+  "board": {"columns": 11, "rows": 8, "pitch_m": 0.015},
+  "views": "../../tablet_tap/runs/wrist_calib_bench_left_run_20261221_012012",
+  "cameras": "../../tablet_tap/runs/bench_cameras_20261221_014558/cameras.json",
+  "landing": "coffee-landing.json",
+  "logs": ["../runs/sealed01", "../runs/sealed02"],
+  "recordings": [],
+  "by_hand": {
+    "height_mm": {"range": [74, 78], "from": "cup heights the top cameras reported on 2026-12-21"},
+    "camera_noise_mm": {"sigma": 0.3, "from": "a cup nobody moved, looked at eight times on 2026-12-21"}
+  },
+  "assumed": {
+    "cup_mass_g": [8, 12],
+    "grip_friction": [0.5, 1.0],
+    "stand_friction": [0.2, 0.5]
+  }
+}

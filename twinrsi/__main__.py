@@ -2,13 +2,22 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 
 
 def main():
+    modules = {"run": "workflow", "calibrate": "measured"}  # commands not named after their module
+    pooled = ("trials", "improve", "loop")  # they start worker processes, which must be able to import them
     extensions = {
         "run": "verify a complete scene and policy experiment",
+        "loop": "calibrate the twin, improve a program in it, sit the exam: one folder",
+        "calibrate": "put everything measured about the station into one file, with spreads",
+        "landing": "the live program on the real station and in the twin: where does the cup end up",
+        "trials": "many goes of a program on worlds drawn from the measured station",
+        "improve": "propose, try on the same worlds, keep or drop; one sealed exam",
+        "recorder": "check a recorded real run against the calibrated arm",
         "station": "package the physical overlay for Isaac",
         "asset": "segmented point cloud to hollow vessel USD",
         "contact": "estimate mass, sliding friction and rebound",
@@ -17,19 +26,34 @@ def main():
         "cloud": "align VGGT depth with camera baseline and SAM 2 regions",
         "contour": "register CAD silhouettes",
         "dynamics": "identify offline response from traces",
+        "servo": "identify the arm's joint planner from traces",
+        "rollouts": "import real recordings, seal a batch, grade predictions once",
         "agent": "generate and compare bounded policy edits",
-        "physics": "prepare or run paired Isaac articulation trials",
+        "physics": "paired arm replay in Isaac or MuJoCo",
         "decision": "verify paired PhysX results and select a policy",
         "vision": "SAM 2 / VGGT GPU inference",
     }
     if len(sys.argv) > 1 and sys.argv[1] in extensions:
+        import importlib
         import runpy
 
         command = sys.argv.pop(1)
+        if command in (*pooled, "calibrate", "landing", "recorder"):
+            # thousands of tiny matrices, and worker processes beside each other: threads would only get in the way
+            os.environ.setdefault("OMP_NUM_THREADS", "1")
         sys.argv[0] += " " + command
-        runpy.run_module(
-            "twinrsi." + ("workflow" if command == "run" else command), run_name="__main__"
-        )
+        name = "twinrsi." + modules.get(command, command)
+        if command in pooled:
+            try:
+                importlib.import_module(name).main()
+            except ImportError as e:
+                print("TwinRSI:", e, "- needs: uv pip install -e '.[loop]'", file=sys.stderr)
+                return 2
+            except (OSError, ValueError, RuntimeError) as e:
+                print("TwinRSI:", e, file=sys.stderr)
+                return 2
+        else:
+            runpy.run_module(name, run_name="__main__")
         return 0
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(required=True, dest="command")

@@ -1,123 +1,120 @@
-# TwinRSI 0.3.0
+# TwinRSI 0.4
 
-为机器人工作台搭建可复用的 Isaac 数字孪生。每个工位用自己的配置、三维资产和观测图，统一走装配、渲染、拟合、复核和导出。PiPER 是一个适配器，通用模块没有咖啡机坐标或相机序列号。
+给真实的机械臂工位做一个数字孪生，用真机日志和照片标定它，让机器人程序在里面一轮轮自己改进，最后用没人看过的考题考一次。考过的程序存成文件，上不上真机由人决定。
 
-[![TwinRSI 架构图。Real2Sim 从多视角图像和 CAD 构建场景并用 Isaac Sim 校准。RSI 从历史日志辨识关节响应，生成候选策略并用 PhysX 对照验证。](docs/images/twinrsi-architecture.png)](docs/images/twinrsi-architecture.png)
+现在的工位是双臂 PiPER 加咖啡机，任务是把一只纸杯从托盘搬到出液口下面。TwinRSI 全程离线，自己不连接机器人。
 
-图中回箭头表示评估结果可用于下一轮调整。当前版本分别评估场景和策略，真机自动反馈尚未接入。
+## 闭环
 
-Coding Agent 支持本地 Qwen、OpenAI GPT 和 Anthropic Claude。见[切换模型与运行对照实验](docs/coding-agent.md)。
+```mermaid
+flowchart TB
+    subgraph real ["真实工位"]
+        A["标定板照片"]
+        B["真机日志"]
+        C["真机放杯记录"]
+        H["人确认后上真机<br/>记录器存下这次运行"]
+    end
+    subgraph twin ["数字孪生"]
+        S["场景<br/>CAD、照片 → USD"]
+        D["手臂响应模型"]
+        M["measured.json<br/>每个量的最可能值和误差范围"]
+        W["抽出几百个工位<br/>新旧程序在同一批工位上比"]
+    end
+    subgraph rsi ["自我改进"]
+        P["提一个改法<br/>人、Coding Agent、模型、随机搜索"]
+        G{"三关都过？"}
+        E["封存考试<br/>只考一次"]
+        F["best.json"]
+    end
+    A --> M
+    B --> D --> M
+    C --> M
+    S --> W
+    M --> W
+    P --> W --> G
+    G -->|"没过，丢掉"| P
+    G -->|"过了，留下再改"| P
+    G -->|"改够了"| E
+    E -->|"通过"| F --> H
+    H -.->|"下一轮标定"| B
+    H -.-> C
+```
 
-工作站本地用 `source .venv/pro6000.env` 选择 GPU 队列，加 `--fresh` 可从已保存的感知结果启动一轮新的 Isaac 实验。
+## 开始用
 
-**[从这里开始 · 0.3 实验复算与新工位接入](docs/release-03.md)**
-
-已准备现场实验资料的工作站可以运行 `./twin run examples/bench-run.json runs/review_001`。打开该目录的 `review.html` 查看结果。
-
-上一个版本的五个模块见[实拍重建、轮廓配准、关节辨识、代码改写与独立验证](docs/loops.md)。
-
-**第一次使用**，建议先运行自带的夹具台样例。它包含两组独立渲染的合成参考和 10 张候选，复算分数无需 GPU。接入自己的场景见[新工位指南](docs/new-station.md)。
-
-| 合成验证图 | 初始 USD | 选中的灯光和曝光 |
-|---|---|---|
-| ![验证](examples/fixture/references/check.png) | ![初始](examples/fixture/frames/base/inspection/02.png) | ![选择](examples/fixture/frames/soft/inspection/01.png) |
-
-## 跑一次完整的离线评估
-
-本机 `/home/phl/workspace/TwinRSI` 已配置好 Python 3.11。用新目录保存每轮结果。
+在 4090 上：
 
 ```bash
 cd ~/workspace/TwinRSI
-mkdir -p runs
-cp -r examples/fixture runs/first
-./twin verify runs/first
-./twin tune runs/first
-./twin export runs/first runs/first/replay
+./twin loop examples/cup-loop.json runs/cup_loop01              # 标定，再自己改几轮，停在考试前
+./twin loop examples/cup-loop.json runs/cup_loop01 --rounds 4   # 接着改四轮
+./twin loop examples/cup-loop.json runs/cup_loop01 --exam       # 考试，只有一次。通过才写出 best.json
 ```
 
-打开 `runs/first/decision/report.html`，拖动滑块比较验证图和渲染图。切换右侧下拉框可对比基线和候选。图文版在同目录的 `report.md`，连同 `evidence/` 一起复制。HTML 可以单独拷走，内含参考图。
+每次跑完看 `runs/cup_loop01/review.md`：标定得怎么样，每一轮改了什么、为什么留下或丢掉，考试过没过。做完的步骤不会重做，中断了再跑同一行就能接上。
 
-在新机器上从仓库根目录安装。渲染单独用 Isaac Sim 5.1 的 Python，避免两套 USD 库冲突。
+想自己出主意，或者让 Codex、Claude Code 出主意，把写好的程序放进 `examples/proposals/` 再跑第二行，它会先试这些。写法见[杯子任务](docs/task.md)。
+
+每一步也能单独跑：
+
+| 命令 | 做什么 |
+|---|---|
+| `twin rollouts` | 导入真机日志，编码器读数封存起来，只批改一次 |
+| `twin servo` | 从真机日志求手臂怎么跟随指令 |
+| `twin landing` | 在孪生里原样重跑真机跑过的程序，比杯子落在哪 |
+| `twin calibrate` | 把量过的东西合成 `measured.json` |
+| `twin trials` | 一个程序在几百个抽出来的工位上试 |
+| `twin improve` | 提改法、比较、留下或丢掉、考试 |
+| `twin recorder` | 检查一次真机运行：手臂还是不是标定时的样子 |
+| `twin run`、`init`、`build`、`tune` 等 | 搭场景、渲染、调灯光，见[工位场景](docs/scene.md) |
+
+## 做到哪一步了
+
+- **手臂响应准。** 60 段从没用过的真机日志，孪生预测的关节角度误差 P95 是 0.15° 和 0.19°。假设手臂立刻到位是 1.08° 和 1.68°。
+- **落点接近。** 四次真机放杯，孪生直接预测差 5.9 毫米，扣掉另外三次的平均偏差后差 1.2 毫米。四次都在同一个晚上。
+- **闭环已经接通，还没有正式跑过。** 用真实文件、每组只放 6 次从头走过一遍，各步都接得上。现在还没有“改进后成功率多少”的结论。
+- **`best.json` 还不能直接喂给真机程序。** 真机那边缺一个执行这种步骤的适配器，见[杯子任务](docs/task.md)最后一节。
+- **真机记录器还没有接进 tablet_tap。** 要加的几行写在[标定](docs/calibration.md)里。
+
+所有数字和作废的结果都在 [0.4 的结果记录](docs/release-04.md)。
+
+## 哪些是量的，哪些是猜的
+
+| 量出来的 | 猜的 |
+|---|---|
+| 手臂的延迟、时间常数、加速度、最高速度，以及不同录制之间差多少 | 杯子质量、手指和托盘的摩擦 |
+| 顶部相机和手臂在托盘、出液口差多少，以及这个数能信几分 | 九种干扰的大小和出现的频率 |
+| 杯子宽度和高度、相机读数的抖动 | 速度设置不是 50 时的最高速度 |
+
+程序要在“按量出来的范围抽的工位”上不变差才会留下。在猜出来的干扰上变好还不够。
+
+## 装在新机器上
 
 ```bash
 uv venv --python 3.11
-uv pip install -e '.[test]'
+uv pip install -e '.[test,loop]'
 .venv/bin/python -m pytest -q
+.venv/bin/python scripts/smoke_loop.py examples/cup-loop.json /tmp/smoke_loop    # 有现场数据时，一分钟看闭环接不接得上
 ```
 
-## 两个循环分别解决什么问题
+4090 上的 MuJoCo 装在另一个环境里，`twin` 会读 `.venv/registration-python` 找到它，对应的自检用 `scripts/test_engine.sh`。渲染和 PhysX 复核另外需要 Isaac Sim 5.1。
 
-```mermaid
-flowchart LR
-    A[实测点与 CAD] --> B[装配并检查尺度和投影]
-    B --> C[Isaac 多视角渲染]
-    C --> D[拟合照选灯光并逐轮细化 EV]
-    D --> E[冻结方案并用独立照片复核]
-    E -->|单路退化| F[保留基线]
-    E -->|通过| G[采用候选]
-    G --> H[独立复渲染]
-    F --> H
-    H --> I[外部任务实验]
-    I --> J[相同输入配对复算]
-    J -->|场景偏差| A
-    J -->|策略偏差| I
-```
+现场照片、资产和真机日志不在仓库里，默认留在 `runs/`，不要公开上传。没有这些数据时，可以跑自检和[自带的夹具台样例](docs/scene.md)。
 
-1. **场景循环**支持米制 Z 向上 USD、毫米或米制 CAD、静态碰撞体、PBR 材质、灯光和固定相机。给出局部点和实测世界点后，用刚体配准求位姿，用留出的点核查装配误差。还可以指定独立像素点检查相机投影。
-2. **改进循环**在指定范围内选全场景共享的灯光，每路相机独立细化曝光。每轮以当前最优值为中心，评估相邻步长。拟合结果写成 `proposal.json` 后才用验证图评分。各相机平均 MAE 须有正改善且达到阈值，任一相机退化都会回退。任务层提供配对比较工具，实验由外部程序运行。
+## 文档
 
-颜色拟合只修改灯强和曝光。几何配准、关节响应辨识和策略改写独立运行。VGGT 点云用于检查场景，真实物性和接触模型仍需单独测量。
+| 想做什么 | 看哪份 |
+|---|---|
+| 写程序、看懂三关和考试、上真机的输入输出 | [杯子任务](docs/task.md) |
+| 标定、加入新的真机数据 | [标定](docs/calibration.md) |
+| 看所有结果 | [0.4 的结果记录](docs/release-04.md) |
+| 搭场景、接新工位 | [工位场景](docs/scene.md)、[新工位指南](docs/new-station.md) |
+| 换成 Qwen、GPT、Claude 来提改法 | [切换 Coding Agent](docs/coding-agent.md) |
+| 查旧版本 | [0.3](docs/release-03.md)、[0.2](docs/loops.md) |
 
-## 两次实测结果
+## 参考
 
-本次使用 PRO 6000 上的 Isaac Sim 5.1、RTX PathTracing、24 SPP。RGB MAE 是评分区域内 0–255 通道值的平均绝对差，越低越好。它和三维毫米误差、投影像素误差分别报告。
+- **Narcissus**（[arXiv 2612.26114](https://arxiv.org/abs/2612.26114)）：快的物理引擎、同种子对比、把真机的毛病做成干扰、真机反馈修正孪生、冻结后在新摆法上考。
+- **RoboRAS**（[arXiv 2612.12589](https://arxiv.org/abs/2612.12589)）：误差范围从标定里算出来，孪生表示不了的误差归到它能改的量上，成功率报置信下限。它的代码是非商用许可，这里没有使用，全部按论文重写。
 
-| 数据来源 | 观察范围 | 原始 MAE | 候选 MAE | 最终配置 |
-|---|---|---:|---:|---|
-| 夹具台合成参考 | inspection 全图 | 13.57 | 2.75 | soft，−0.2 EV |
-| PiPER 第二次实拍 | 最高顶摄咖啡机区域 | 15.70 | 16.36 | 保留原版 |
-| PiPER 第二次实拍 | 第二顶摄咖啡机区域 | 17.99 | 17.72 | 保留原版 |
-
-夹具台的两张参考由 `init --target` 创建的另一组灯光生成，灯光强度与拟合候选不同。该例只检验软件流程。PiPER 方案在拟合照片上的双路均值从 16.59 降到 15.42，但换一批照片后最高顶摄退化，两路一起回退。实拍来自既有记录，左侧木板和备用杯已移动，评分只覆盖咖啡机局部。这批照片用于开发，后续比较请换一批未参与调参的验证图。
-
-导出的场景在独立 Isaac 进程重渲染，夹具台和两路顶摄与原选中帧的区域 MAE 分别为 0、0.092、0.067。这个指标只反映渲染重复性。PiPER 相机初始化有光圈比例提示，程序恢复原镜头属性并检查位姿。仍需用实拍点验证传感器映射。
-
-## 怎么接入下一台设备
-
-```bash
-./twin init runs/station01
-# 编辑 runs/station01/project.json，替换 assets 内的几何和 references 内的实拍
-./twin build runs/station01
-# ISAAC_PYTHON 指向已配置 Isaac Sim 5.1 的 Python 可执行文件
-"$ISAAC_PYTHON" -m twinrsi.isaac runs/station01/bundle runs/station01/frames --spp 24
-./twin verify runs/station01
-./twin tune runs/station01
-./twin export runs/station01 runs/station01/replay
-"$ISAAC_PYTHON" -m twinrsi.isaac runs/station01/replay runs/station01/replay/frames --spp 24
-./twin recheck runs/station01 runs/station01/replay
-```
-
-在另一台 GPU 主机运行时，只需传 `twinrsi/`、`bundle/` 或 `replay/`，原始参考照留在本地。渲染完成后取回对应的 `frames/`，检查终端有 `TWINRSI_DONE` 及完整的 `render.json`。适用已有 Isaac 环境或通过 GPU 调度器运行。不要把普通虚拟环境的 site-packages 注入 Isaac。
-
-## 复用已有 PiPER 工位
-
-```bash
-./twin piper runs/magnifica01 --bench ../piper-bench-twin --captures ../tablet_tap/runs
-./twin build runs/magnifica01
-```
-
-这个适配器检查原项目发布记录，再拷贝 Magnifica 场景、纹理和两路固定相机 `scene_042737`、`scene_043723` 的照片。之后按上面步骤渲染。其他项目可以直接用 `init`，不需要 PiPER 项目。这里没有采集相机、操作 CAN 或向机械臂发指令的入口。
-
-## 比较同一起点的策略或机构版本
-
-```bash
-.venv/bin/twinrsi-paired examples/matched/route01.csv examples/matched/mount02.csv --goal lower
-```
-
-工具沿用了 PiPER 项目 Real2Sim 的 `paired.py`。两个 CSV 来自旧 Ø8.5 mm 笔的历史对照。40 个案例里通过数从 21 到 24，两版均有 16 个拒绝。多项指标来自同一组试验，不能累加试验数。当前 Ø12 mm 笔需要自己的实验数据。
-
-每行填写 `split,case,seed,input_sha256,outcome,metric,unit,value`。输入哈希包含本例初始条件，两个版本共用。用 `pass`、`failed`、`refused` 保留全部结局，只有双方通过的样本计算连续指标变化。方向不同的指标请分开运行。每次更改控制策略后，外部实验仍需验证完整任务。
-
-## 项目边界
-
-本仓库独立实现了受 Narcissus 和 Robota-RSI 启发的部分工作流程。当前 RSI 包含有边界的参数搜索、策略代码生成和结果比较，不能据此宣称原论文全系统已经复现。原始照片、现场资产和运行目录默认留在本机的 `runs/`，内置示例不含现场照片。
+这里只实现了两篇论文的一部分，不能当成它们的复现。

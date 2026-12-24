@@ -33,6 +33,8 @@ def traces(bench, dest):
             settings=dict(hz=10, interp_hz=50, speed_percent=50),
             units="rad",
             channels=[f"{s}_j{i}" for s in ("left", "right") for i in range(1, 7)],
+            # recorded 2026-11-22/23: the coffee machine, the cups and the button stylus came later
+            absent=["/World/Coffee", "/World/Observed", "/World/robot/right_gripper_base/Stylus"],
         ),
     )
 

@@ -1,0 +1,73 @@
+{
+  "name": "慢一点走；手臂落后时站住，再接着走",
+  "steps": [
+    {
+      "do": "look"
+    },
+    {
+      "do": "reach",
+      "move": 0.7,
+      "retry": {
+        "from": "reach",
+        "times": 2
+      }
+    },
+    {
+      "do": "close",
+      "wider_mm": 4
+    },
+    {
+      "do": "lift",
+      "speed": 0.18,
+      "retry": {
+        "from": "lift",
+        "times": 2
+      }
+    },
+    {
+      "do": "carry",
+      "speed": 0.18,
+      "retry": {
+        "from": "carry",
+        "times": 2
+      }
+    },
+    {
+      "do": "insert",
+      "dx_mm": -12.4,
+      "dy_mm": 0.4,
+      "speed": 0.07,
+      "retry": {
+        "from": "insert",
+        "times": 2
+      }
+    },
+    {
+      "do": "lower",
+      "speed": 0.07,
+      "retry": {
+        "from": "lower",
+        "times": 2
+      }
+    },
+    {
+      "do": "release"
+    },
+    {
+      "do": "leave",
+      "speed": 0.13,
+      "retry": {
+        "from": "leave",
+        "times": 2
+      }
+    },
+    {
+      "do": "home",
+      "move": 0.7,
+      "retry": {
+        "from": "home",
+        "times": 2
+      }
+    }
+  ]
+}

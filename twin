@@ -3,7 +3,9 @@ set -eu
 root="$(cd "$(dirname "$0")" && pwd)"
 export PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}"
 python="$root/.venv/bin/python"
-if [[ "${1:-}" == contour || ( "${1:-}" == archive && " $* " == *" --masks "* ) ]]; then
+# these need MuJoCo, SciPy, OpenCV, pyarrow or Open3D: use the interpreter named in .venv/registration-python if there is one
+if [[ "${1:-}" =~ ^(contour|rollouts|landing|calibrate|trials|improve|loop|recorder)$ || ( "${1:-}" == archive && " $* " == *" --masks "* ) \
+    || ( "${1:-}" == physics && "${2:-}" == fast ) ]]; then
     if [[ -f "$root/.venv/registration-python" ]]; then
         read -r python < "$root/.venv/registration-python"
     fi

@@ -88,7 +88,7 @@ status = remote(
         "-g",
         "1",
         "-m",
-        "14",
+        "6" if mod == "twinrsi.physics" else "14",  # GB; the arm replay renders nothing
         "-H",
         pool,
         "-n",
@@ -112,7 +112,10 @@ status = remote(
 )
 print(status, flush=True)
 job = re.search(r"#([0-9]+)", status).group(1)
+deadline = time.time() + 3600 * float(os.environ.get("TWIN_WAIT_H", 2))
 while True:
+    if time.time() > deadline:
+        raise RuntimeError(f"job {job} still {state}: it stays in the queue, fetch {out} later or cancel it with gq")
     result = remote(["gq", "show", job])
     state = re.search(r"(?m)^state\s+(\S+)", result).group(1)
     if state == "done":

@@ -48,7 +48,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def _post(provider, url, payload, headers):
+def _post(provider, url, payload, headers, timeout=120):
     request = urllib.request.Request(
         url, data=json.dumps(payload, allow_nan=False).encode(),
         headers={"Content-Type": "application/json", **headers},
@@ -57,7 +57,7 @@ def _post(provider, url, payload, headers):
     if provider == "ollama":
         handlers.append(urllib.request.ProxyHandler({}))
     try:
-        with urllib.request.build_opener(*handlers).open(request, timeout=120) as stream:
+        with urllib.request.build_opener(*handlers).open(request, timeout=timeout) as stream:
             raw = stream.read(1_048_577)
         require(len(raw) <= 1_048_576, "oversized model response")
         reply = json.loads(raw)
@@ -69,23 +69,25 @@ def _post(provider, url, payload, headers):
     return reply
 
 
-def generate(provider, model, prompt, round_id):
+def generate(provider, model, prompt, round_id, *, schema=None, tokens=400, context=4096, cpu=False, timeout=120):
+    """One answer. ``cpu`` keeps a local model off a GPU that is busy with something else."""
     check(provider, model)
     if provider == "ollama":
         payload = dict(
-            model=model, stream=False, format="json", keep_alive="2m",
-            options=dict(seed=71 + round_id, temperature=0.35, num_predict=400, num_ctx=4096),
+            model=model, stream=False, format=schema or "json", keep_alive="2m",
+            options=dict(seed=71 + round_id, temperature=0.35, num_predict=tokens, num_ctx=context)
+            | (dict(num_gpu=0) if cpu else {}),
             prompt=prompt,
         )
-        reply = _post(provider, "http://127.0.0.1:11434/api/generate", payload, {})
+        reply = _post(provider, "http://127.0.0.1:11434/api/generate", payload, {}, timeout)
         text = reply.get("response")
     elif provider == "openai":
         payload = dict(
-            model=model, input=prompt, store=False, max_output_tokens=4096,
-            text={"format": dict(type="json_schema", name="policy", strict=True, schema=SCHEMA)},
+            model=model, input=prompt, store=False, max_output_tokens=max(tokens, 4096),
+            text={"format": dict(type="json_schema", name="policy", strict=True, schema=schema or SCHEMA)},
         )
         reply = _post(provider, "https://api.openai.com/v1/responses", payload,
-                      {"Authorization": "Bearer " + os.environ[KEYS[provider]].strip()})
+                      {"Authorization": "Bearer " + os.environ[KEYS[provider]].strip()}, timeout)
         require(reply.get("status") == "completed", "OpenAI response incomplete")
         blocks = [part for item in reply.get("output", []) if item.get("type") == "message"
                   for part in item.get("content", [])]
@@ -94,12 +96,12 @@ def generate(provider, model, prompt, round_id):
         text = blocks[0].get("text")
     else:
         payload = dict(
-            model=model, messages=[dict(role="user", content=prompt)], max_tokens=2048,
-            output_config={"format": dict(type="json_schema", schema=SCHEMA)},
+            model=model, messages=[dict(role="user", content=prompt)], max_tokens=max(tokens, 2048),
+            output_config={"format": dict(type="json_schema", schema=schema or SCHEMA)},
         )
         reply = _post(provider, "https://api.anthropic.com/v1/messages", payload,
                       {"x-api-key": os.environ[KEYS[provider]].strip(),
-                       "anthropic-version": "2023-06-01"})
+                       "anthropic-version": "2023-06-01"}, timeout)
         require(reply.get("stop_reason") == "end_turn", "Anthropic response incomplete")
         blocks = [part for part in reply.get("content", []) if part.get("type") == "text"]
         require(len(blocks) == 1, "Anthropic did not return a policy")

@@ -5,6 +5,7 @@ from twinrsi.common import load, dump, sha
 from twinrsi.dynamics import dataset, identify, predict
 from twinrsi.agent import evolve, compile_policy, source, better
 from twinrsi.cloud import scale_points
+from twinrsi import servo
 from twinrsi.physics import prepare
 from twinrsi.decision import decide
 
@@ -14,7 +15,7 @@ def make_dataset(p):
     rows = []
     for i, split in enumerate(("fit", "fit", "validation", "test")):
         t = np.arange(45) / 10.0
-        u = np.random.default_rng(i).normal(0, 0.01, (len(t), 12)).cumsum(axis=0)
+        u = np.random.default_rng(i).normal(0, 0.01, (len(t), 12)).cumsum(axis=0) + np.tile(servo.RANGE.mean(0), 2)
         f = p / f"{i}.npz"
         q = u - 0.4 * np.diff(u, axis=0, prepend=u[:1])
         np.savez(f, t=t, command=u, actual=q)
@@ -91,13 +92,14 @@ def test_decision_recomputes_trajectories(tmp_path):
     agent = p / "agent"
     evolve(p, response, agent, rounds=1)
     inputs = p / "inputs"
-    prepare(p, agent, inputs)
+    servo.identify(p, p / "servo")
+    prepare(p, agent, inputs, p / "servo")
     phys = p / "phys"
     phys.mkdir()
     bundle = Path(__file__).resolve().parents[1] / "examples/fixture/bundle"
     trial = np.load(inputs / "3.npz")
     for label in ("baseline", "candidate"):
-        ref = trial["baseline"]
+        ref = trial["reference"]
         np.savez(
             phys / (label + "_3.npz"),
             reference=ref,
@@ -109,16 +111,18 @@ def test_decision_recomputes_trajectories(tmp_path):
         dict(
             passed=True,
             episodes={"3.npz": {}},
+            solver="test",
+            absent=[],
             job_sha256=sha(bundle / "job.json"),
             inputs_sha256=sha(inputs / "audit.json"),
             candidate_sha256=sha(agent / "candidate.py"),
         ),
     )
-    result = decide(bundle, agent, inputs, phys, p / "final.json")
+    result = decide(bundle, agent, inputs, phys, p / "final.json", p)
     assert not result["physx_passed"] and result["selected"] == "baseline.py"
     (agent / "candidate.py").write_text("changed")
     with pytest.raises(ValueError, match="candidate"):
-        decide(bundle, agent, inputs, phys, p / "next.json")
+        decide(bundle, agent, inputs, phys, p / "next.json", p)
 
 
 @pytest.mark.parametrize("backend", ["openai", "anthropic", "ollama"])

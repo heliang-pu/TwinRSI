@@ -1,0 +1,15 @@
+{
+  "name": "the live program of 2026-12-21",
+  "steps": [
+    {"do": "look", "pictures": 1},
+    {"do": "reach", "pitch_deg": 17, "steepest_deg": 20, "back_mm": 7, "pre_mm": 80, "up_mm": 65, "speed": 0.10},
+    {"do": "close", "wider_mm": 4, "force_n": 1.5, "lag_mm": 1.5, "squeeze_mm": 4, "slow_s": 0.1, "hold_s": 0.35, "floor_mm": 52},
+    {"do": "lift", "up_mm": 45, "speed": 0.18},
+    {"do": "carry", "front_mm": 100, "gap_mm": 15, "speed": 0.18},
+    {"do": "insert", "aim": "tool", "dx_mm": -12.4, "dy_mm": 0.4, "speed": 0.07},
+    {"do": "lower", "gap_mm": 2, "speed": 0.07},
+    {"do": "release", "wider_mm": 12, "hold_s": 0.35},
+    {"do": "leave", "speed": 0.13},
+    {"do": "home"}
+  ]
+}

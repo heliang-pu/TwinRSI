@@ -1,0 +1,12 @@
+{
+  "task": "carry one paper cup from the tray to under the spout",
+  "logs": "../runs/response",
+  "opened": ["../runs/sealed01"],
+  "landing": "coffee-landing.json",
+  "calibration": "calibration.json",
+  "scene": "../runs/piper/bundle/scene.usda",
+  "program": "cup-live.json",
+  "proposals": "proposals",
+  "proposer": {"provider": "ollama", "model": "qwen2.5vl:3b", "cpu": true},
+  "rounds": 8
+}
